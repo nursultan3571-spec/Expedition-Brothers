@@ -1,0 +1,23 @@
+# Секреты и локальные настройки
+.env*
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Godot: кэш и сборки
+.godot/
+/godot/build/
+/godot/builds/
+/godot/exports/
+
+# Служебные файлы инструментов
+out/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db
