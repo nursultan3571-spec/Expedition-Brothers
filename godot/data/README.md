@@ -32,7 +32,7 @@
 ## Поход, формат 1
 `places` — тип `stop`, `fork` или `exit`, имя, текст и дороги. У остановки могут быть `recruits` — сколько кандидатов и шанс ещё одного, `shop`, `roof` — ночлег под крышей, `grant` — что выдают в начале. `goods` — товары лавки: что, сколько, цена, подпись. `roads` — откуда, куда, часы, имя, вид местности для реплик и, если дорога начинается на развилке, приметы `kind` и `see`. Имена мест и дорог совпадают с краем из поля `region`, это проверяет `tests/chapter_data.gd`.
 
-Часы и связи всех 22 дорог взяты из [HTML-демки](../../prototypes/chapter-one/expedition-seven.html) без изменений.
+Часы и связи всех 22 дорог взяты из [HTML-демки](https://github.com/nursultan3571-spec/expedition-seven/blob/concept-1-final/prototypes/chapter-one/expedition-seven.html) без изменений.
 
 ## Встречи
 В `chapter_one.json`:
