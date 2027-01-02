@@ -4,6 +4,7 @@
 
 | Задача | Точка входа |
 |---|---|
+| Проба Союза 0.1, F3, атлас, тесты и снимки | [Модуль и команды](godot/union/README.md) · [Галерея](docs/union-01/README.md) · [Проверки](godot/tests/union_check.gd) · [Съёмка](godot/tests/union_shoot.gd) |
 | Новый чат, текущий этап | [Статус](STATUS.md), порядок — [Экономия контекста](AGENTS.md#экономия-контекста) |
 | Управление, город, пергамент, камеры, караван и первые десять минут | [Путешествие](docs/design/WORLD-GAMEPLAY.md) |
 | Фоновая жизнь, локальные встречи, исход чужого боя | [Симуляция](docs/design/WORLD-SIMULATION.md) · [R011](research/R011-pirates-simulation.md) |

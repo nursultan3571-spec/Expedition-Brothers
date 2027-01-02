@@ -55,4 +55,10 @@ func go():
 	await snap("tune")
 	game.debug_action("dam")
 	await snap("dam")
+	game.ambient.stop()
+	game.fx.stop()
+	await create_timer(0.18).timeout
+	game.queue_free()
+	await process_frame
+	await process_frame
 	quit()

@@ -190,7 +190,7 @@ func refresh():
 		actor(kind,1-absf(1-x),{"company":"Странники","patrol":"Дозор","deer":"Лани"}[kind])
 		if kind!="deer" and absf(d.p-(1-absf(1-x)))*d.cost<1.15*tune.reach:
 			action("talk","Встречные знают эти места.")
-	if e_id in [0,4,8,13,16,20,22,25,27,31] and not d.flags.has("safe"+str(e_id)):
+	if e_id in [4,8,13,16,20,22,25,27,31] and not d.flags.has("safe"+str(e_id)):
 		actor("beast",0.64,"Зверь у тропы")
 		if absf(d.p-0.64)*d.cost<1.6: action("hunt","Зверь охраняет проход. Развернись или вступи в бой.")
 	if e_id in [2,5,14,24,28,30] and not d.flags.has("safe"+str(e_id)):
@@ -238,7 +238,7 @@ func tick(dt:float):
 		if d.escort and d.skirmish=="active" and absf(d.p-0.57)<0.06: fight("aid")
 	var key := str(d.edge)
 	if not d.flags.has("safe"+key) and d.hours>=d.safe_until.get(key,0.0):
-		if d.edge in [0,4,8,13,16,20,22,25,27,31] and (old-0.64)*(d.p-0.64)<=0:
+		if d.edge in [4,8,13,16,20,22,25,27,31] and (old-0.64)*(d.p-0.64)<=0:
 			fight("beast")
 		if d.edge in [2,5,14,24,28,30]:
 			var x:float=d.pursuit.get(key,0.5)
