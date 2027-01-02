@@ -24,11 +24,11 @@ func start(hero:int):
 	d = {
 		"hero":hero,"party":[CAPTAINS[hero]],"gold":16,"food":8,"med":1,"wounds":0,
 		"hours":8.0,"meal":0.0,"fatigue":0.0,"mode":"road","node":-1,"edge":11,
-		"p":10.0/(7.0*tune.pace),"dir":-1,"cost":7.0,"fast":false,"intro":true,
+		"p":0.39,"dir":-1,"cost":7.0,"fast":false,"intro":true,
 		"known":[0,10],"detailed":false,"visited":[],"flags":{},"book":[],
 		"escort":false,"cart":{},"cart_dir":1,"skirmish":"idle","timer":0.0,
 		"job":false,"letter":false,"detour":0.0,"step":0,"lair_origin":0.0,
-		"enemy":{},"pursuit":{},"foe":"","hp":0,"strength":0,"round":0,
+		"safe_until":{},"pursuit":{},"foe":"","hp":0,"strength":0,"round":0,
 		"weather":"","victories":0,"at_camp":false,"campaign":1
 	}
 	notice = ""
@@ -58,7 +58,9 @@ func next_node()->int:
 	return e.b if d.dir==1 else e.a
 
 func pos()->Vector2:
-	return Routes.point(atlas,d.edge,d.p)+Vector2(5,27)*float(d.detour)
+	var spot:=Routes.point(atlas,d.edge,d.p)
+	if d.detour<=0: return spot
+	return spot.lerp(Routes.point(atlas,d.edge,0.48)+Vector2(5,27),d.detour)
 
 func tell(message:String):
 	notice = message
@@ -118,7 +120,7 @@ func arrive():
 	d.fast=false
 	if d.escort:
 		d.escort=false
-		log_event("У "+name_at(d.node)+" мы простились с караваном.")
+		log_event("Расстались с караваном · "+name_at(d.node))
 	d.mode="town" if d.node in TOWNS else "fork"
 	if not d.node in d.known: d.known.append(d.node)
 	if not d.node in d.visited:
@@ -149,7 +151,7 @@ func actor(kind:String,p:float,label:String,offset:=Vector2.ZERO):
 		actors.append({"pos":spot,"kind":kind,"label":label})
 
 func action(id:String,message:String):
-	if context=="": 
+	if context=="":
 		context=id
 		hint=message
 
@@ -157,30 +159,30 @@ func refresh():
 	actors.clear()
 	context=""
 	hint=""
-	if d.mode!="road": return
-	if d.step!=0:
-		actor("lair",d.lair_origin,"Каменный зев",Vector2(5,27))
+	if d.mode!="road" and d.mode!="lair": return
+	if d.step!=0 or d.mode=="lair":
+		actor("lair",0.48,"Каменный зев",Vector2(5,27))
 		return
 	var c := cart_state()
-	if d.edge==11 and not d.intro:
-		if d.skirmish in ["active","idle"]:
+	if d.edge==11 and not d.intro and not d.flags.has("cleared"):
+		if d.skirmish=="active":
 			actor("battle",0.57,"Нападение")
 			if absf(d.p-0.57)*d.cost<=1.45*tune.reach and d.skirmish=="active":
 				action("aid","Чудовища напали на обоз. Можно пройти мимо.")
 		elif d.skirmish=="lost":
 			actor("track",0.57,"Брошенный груз")
 	if d.edge==12:
-		var dist := absf(d.p-0.48)*d.cost
+		var dist:float= absf(d.p-0.48)*d.cost
 		if d.flags.has("cleared") or d.flags.has("found"):
 			actor("lair",0.48,"Каменный зев",Vector2(5,27))
 		if dist<(2.8 if d.hero==0 or d.flags.has("clue") else 1.9)*tune.sight:
-			actor("track",0.48,"Следы")
-			if dist<1.35*tune.reach: action("track","У двух белых камней видны следы, ведущие в лес.")
-	if d.escort: 
+			actor("track",0.48,"К логову" if d.flags.has("cleared") else "Следы")
+			if dist<1.35*tune.reach: action("track","Тропа к пустому логову." if d.flags.has("cleared") else "У двух белых камней видны следы, ведущие в лес.")
+	if d.escort:
 		actor("caravan",d.p,"",Vector2(7,2))
-	elif tune.traffic>0 and not atlas.edges[d.edge].trail:
+	elif tune.traffic>0 and not atlas.edges[d.edge].trail and (d.edge!=11 or d.intro or d.skirmish=="saved"):
 		actor("caravan",c.p,"Караван")
-		if absf(c.p-d.p)*d.cost<0.96*tune.reach: action("join","Караван идёт к месту «%s». Попутный ход быстрее." % name_at(atlas.edges[d.edge].b if c.dir>0 else atlas.edges[d.edge].a))
+		if absf(c.p-d.p)*d.cost<0.96*tune.reach and not d.intro: action("join","Караван идёт к месту «%s». Попутный ход быстрее." % name_at(atlas.edges[d.edge].b if c.dir>0 else atlas.edges[d.edge].a))
 	var e_id:int=d.edge
 	if e_id in [1,3,6,7,10,15,19,21,23,29]:
 		var kind:String=["patrol","company","deer"][e_id%3]
@@ -206,7 +208,7 @@ func join():
 func tick(dt:float):
 	if d.mode!="road":return
 	notice_left=maxf(0,notice_left-dt)
-	var h:float=dt/tune.pace
+	var h:float=dt*(0.39*7.0/10.0 if d.intro else 1.0/tune.pace)
 	var speed:=1.35 if d.escort else (float(tune.rush) if d.fast else 1.0)
 	if d.fatigue>=85 and not d.escort: speed*=0.73
 	if d.step!=0:
@@ -228,14 +230,14 @@ func tick(dt:float):
 	var old:float=d.p
 	d.p=clampf(d.p+h*speed*d.dir/d.cost,0,1)
 	clock(h,true)
-	if d.edge==11 and not d.intro:
+	if d.edge==11 and not d.intro and not d.flags.has("cleared"):
 		if d.skirmish=="idle" and absf(d.p-0.57)<0.42:
 			d.skirmish="active"
 			d.timer=3.7
 			d.strength=3+day()%2
 		if d.escort and d.skirmish=="active" and absf(d.p-0.57)<0.06: fight("aid")
 	var key := str(d.edge)
-	if not d.flags.has("safe"+key):
+	if not d.flags.has("safe"+key) and d.hours>=d.safe_until.get(key,0.0):
 		if d.edge in [0,4,8,13,16,20,22,25,27,31] and (old-0.64)*(d.p-0.64)<=0:
 			fight("beast")
 		if d.edge in [2,5,14,24,28,30]:
@@ -244,6 +246,7 @@ func tick(dt:float):
 				x=move_toward(x,d.p,h*1.15/d.cost)
 				d.pursuit[key]=x
 				if absf(x-d.p)<0.025: fight("bandit")
+			else: d.pursuit.erase(key)
 		if d.edge==26 and (old-0.45)*(d.p-0.45)<=0: fight("ambush")
 	if d.mode=="road" and left<=h*speed+0.00001: arrive()
 	refresh()
@@ -263,11 +266,12 @@ func strike():
 		d.victories+=1
 		if d.foe=="aid":
 			d.skirmish="saved"
+			d.cart["11"]={"p":d.p,"dir":1,"last":d.hours}
 			mark("saved","Мы отстояли обоз у Трёх печей.")
 		elif d.foe=="lair":
 			mark("cleared","Каменный зев очищен. Угроза миновала.")
 		else:
-			mark("safe"+str(d.edge),"Путь к месту «%s» свободен."%name_at(next_node()))
+			mark("safe"+str(d.edge),"Свободная дорога · "+name_at(next_node()))
 		d.mode="won"
 	elif d.round%2==0:
 		d.wounds+=1
@@ -279,7 +283,7 @@ func retreat(defeat:=false):
 	d.fast=false
 	if d.foe!="lair":
 		d.dir *= -1
-		d.p=clampf(d.p+d.dir*0.12,0.01,0.99)
+		d.safe_until[str(d.edge)]=d.hours+1.8
 		d.pursuit.erase(str(d.edge))
 	if defeat:
 		d.gold=maxi(0,d.gold-4)
